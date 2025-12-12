@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Player Pro</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Music Player Pro">
+    
+    <!-- Meta tags for better SEO and sharing -->
+    <meta name="description" content="Advanced music player with AI features, voice control, mood detection, and modern UI">
+    <meta name="keywords" content="music player, AI DJ, voice control, mood detection, equalizer, PWA">
+    <meta name="author" content="Music Player Pro">
+    
+    <!-- Open Graph tags for social sharing -->
+    <meta property="og:title" content="Music Player Pro">
+    <meta property="og:description" content="Advanced music player with AI features and modern UI">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="">
+    <meta property="og:image" content="">
+    
+    <!-- Twitter Card tags -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Music Player Pro">
+    <meta name="twitter:description" content="Advanced music player with AI features and modern UI">
+</head>
+<body>
+    <button class="theme-toggle" id="themeToggle">
+        <i class="fas fa-moon"></i>
+    </button>
+    
+    <div class="music-player">
+        <div class="player-header">
+            <h1><i class="fas fa-music"></i> Music Player Pro</h1>
+        </div>
+        
+        <div class="main-content">
+            <!-- Playlist Section -->
+            <div class="playlist-section">
+                <div class="playlist-header">
+                    <h2>Playlist</h2>
+                    <button class="clear-btn" onclick="musicPlayer.clearPlaylist()">
+                        <i class="fas fa-trash"></i> Xóa tất cả
+                    </button>
+                </div>
+                <div class="playlist-controls">
+                    <div class="file-input-container">
+                        <input type="file" id="fileInput" multiple accept="audio/*">
+                        <label for="fileInput" class="file-input-label">
+                            <i class="fas fa-plus"></i> Thêm nhạc
+                        </label>
+                    </div>
+                    
+                    <div class="search-container">
+                        <input type="text" id="searchInput" placeholder="Tìm kiếm bài hát...">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    
+                    <div class="playlist-actions">
+                        <button id="loadSamplesBtn" title="Tải nhạc mẫu" class="sample-btn">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button id="generateMusicBtn" title="Tạo nhạc AI" class="generate-btn">
+                            <i class="fas fa-magic"></i>
+                        </button>
+                        <button id="sortBtn" title="Sắp xếp A-Z">
+                            <i class="fas fa-sort-alpha-down"></i>
+                        </button>
+                        <button id="savePlaylistBtn" title="Lưu playlist">
+                            <i class="fas fa-save"></i>
+                        </button>
+                        <button id="loadPlaylistBtn" title="Tải playlist">
+                            <i class="fas fa-folder-open"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="playlist-stats">
+                    <span id="playlistCount">0 bài hát</span>
+                    <span id="totalDuration">0:00</span>
+                </div>
+                
+                <ul class="playlist" id="playlist"></ul>
+            </div>
+            
+            <!-- Player Section -->
+            <div class="player-section">
+                <div class="album-art">
+                    <i class="fas fa-music"></i>
+                </div>
+                
+                <div class="song-info">
+                    <h3 id="songTitle">Chọn bài hát</h3>
+                    <p id="songArtist">Không có nghệ sĩ</p>
+                </div>
+                
+                <div class="progress-container">
+                    <span id="currentTime">0:00</span>
+                    <div class="progress-bar">
+                        <div class="progress" id="progress"></div>
+                    </div>
+                    <span id="duration">0:00</span>
+                </div>
+                
+                <div class="controls">
+                    <button id="prevBtn"><i class="fas fa-step-backward"></i></button>
+                    <button id="playBtn"><i class="fas fa-play"></i></button>
+                    <button id="nextBtn"><i class="fas fa-step-forward"></i></button>
+                    <button id="shuffleBtn"><i class="fas fa-random"></i></button>
+                    <button id="repeatBtn"><i class="fas fa-redo"></i></button>
+                </div>
+                
+                <div class="advanced-controls">
+                    <div class="speed-control">
+                        <label>Tốc độ:</label>
+                        <select id="speedSelect">
+                            <option value="0.5">0.5x</option>
+                            <option value="0.75">0.75x</option>
+                            <option value="1" selected>1x</option>
+                            <option value="1.25">1.25x</option>
+                            <option value="1.5">1.5x</option>
+                            <option value="2">2x</option>
+                        </select>
+                    </div>
+                    
+                    <div class="volume-container">
+                        <i class="fas fa-volume-up" id="volumeIcon"></i>
+                        <input type="range" id="volumeSlider" min="0" max="100" value="50">
+                        <span id="volumeValue">50%</span>
+                    </div>
+                </div>
+                
+                <div class="equalizer-section">
+                    <button id="equalizerBtn" class="eq-toggle">
+                        <i class="fas fa-sliders-h"></i> Equalizer
+                    </button>
+                    <div class="equalizer-panel" id="equalizerPanel">
+                        <div class="eq-presets">
+                            <select id="eqPresets">
+                                <option value="flat">Flat</option>
+                                <option value="rock">Rock</option>
+                                <option value="pop">Pop</option>
+                                <option value="jazz">Jazz</option>
+                                <option value="classical">Classical</option>
+                                <option value="electronic">Electronic</option>
+                                <option value="bass-boost">Bass Boost</option>
+                                <option value="vocal">Vocal</option>
+                            </select>
+                        </div>
+                        <div class="eq-bands">
+                            <div class="eq-band">
+                                <label>60Hz</label>
+                                <input type="range" class="eq-slider" data-freq="60" min="-20" max="20" value="0">
+                                <span>0dB</span>
+                            </div>
+                            <div class="eq-band">
+                                <label>170Hz</label>
+                                <input type="range" class="eq-slider" data-freq="170" min="-20" max="20" value="0">
+                                <span>0dB</span>
+                            </div>
+                            <div class="eq-band">
+                                <label>350Hz</label>
+                                <input type="range" class="eq-slider" data-freq="350" min="-20" max="20" value="0">
+                                <span>0dB</span>
+                            </div>
+                            <div class="eq-band">
+                                <label>1kHz</label>
+                                <input type="range" class="eq-slider" data-freq="1000" min="-20" max="20" value="0">
+                                <span>0dB</span>
+                            </div>
+                            <div class="eq-band">
+                                <label>3.5kHz</label>
+                                <input type="range" class="eq-slider" data-freq="3500" min="-20" max="20" value="0">
+                                <span>0dB</span>
+                            </div>
+                            <div class="eq-band">
+                                <label>10kHz</label>
+                                <input type="range" class="eq-slider" data-freq="10000" min="-20" max="20" value="0">
+                                <span>0dB</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="advanced-features">
+                    <div class="feature-row">
+                        <button id="lyricsBtn" class="feature-btn">
+                            <i class="fas fa-align-left"></i> Lyrics
+                        </button>
+                        <button id="sleepTimerBtn" class="feature-btn">
+                            <i class="fas fa-clock"></i> Sleep Timer
+                        </button>
+                        <button id="crossfadeBtn" class="feature-btn">
+                            <i class="fas fa-exchange-alt"></i> Crossfade
+                        </button>
+                    </div>
+                    <div class="feature-row">
+                        <button id="recordBtn" class="feature-btn">
+                            <i class="fas fa-microphone"></i> Record
+                        </button>
+                        <button id="spectrumBtn" class="feature-btn">
+                            <i class="fas fa-chart-bar"></i> Spectrum
+                        </button>
+                        <button id="fullscreenBtn" class="feature-btn">
+                            <i class="fas fa-expand"></i> Fullscreen
+                        </button>
+                    </div>
+                    <div class="feature-row">
+                        <button id="aiDjBtn" class="feature-btn ai-btn">
+                            <i class="fas fa-robot"></i> AI DJ
+                        </button>
+                        <button id="voiceControlBtn" class="feature-btn voice-btn">
+                            <i class="fas fa-microphone-alt"></i> Voice
+                        </button>
+                        <button id="moodDetectorBtn" class="feature-btn mood-btn">
+                            <i class="fas fa-smile"></i> Mood
+                        </button>
+                    </div>
+                    <div class="feature-row">
+                        <button id="socialShareBtn" class="feature-btn social-btn">
+                            <i class="fas fa-share-alt"></i> Share
+                        </button>
+                        <button id="cloudSyncBtn" class="feature-btn cloud-btn">
+                            <i class="fas fa-cloud"></i> Cloud
+                        </button>
+                        <button id="statsBtn" class="feature-btn stats-btn">
+                            <i class="fas fa-chart-line"></i> Stats
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Mini Player Toggle -->
+                <div class="mini-player-toggle">
+                    <button id="miniPlayerBtn" class="feature-btn mini-btn">
+                        <i class="fas fa-compress-arrows-alt"></i> Mini Player
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Lyrics Panel -->
+    <div class="lyrics-panel" id="lyricsPanel">
+        <div class="lyrics-header">
+            <h3>Lyrics</h3>
+            <button id="closeLyricsBtn"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="lyrics-content" id="lyricsContent">
+            <p>Không có lyrics cho bài hát này</p>
+        </div>
+    </div>
+    
+    <!-- Sleep Timer Modal -->
+    <div class="modal" id="sleepTimerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Sleep Timer</h3>
+                <button class="close-modal" data-modal="sleepTimerModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="timer-options">
+                    <button class="timer-btn" data-minutes="15">15 phút</button>
+                    <button class="timer-btn" data-minutes="30">30 phút</button>
+                    <button class="timer-btn" data-minutes="45">45 phút</button>
+                    <button class="timer-btn" data-minutes="60">1 giờ</button>
+                </div>
+                <div class="custom-timer">
+                    <input type="number" id="customMinutes" placeholder="Phút" min="1" max="480">
+                    <button id="setCustomTimer">Đặt Timer</button>
+                </div>
+                <div class="timer-status" id="timerStatus"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Crossfade Settings Modal -->
+    <div class="modal" id="crossfadeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Crossfade Settings</h3>
+                <button class="close-modal" data-modal="crossfadeModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="crossfade-control">
+                    <label>Crossfade Duration: <span id="crossfadeValue">3s</span></label>
+                    <input type="range" id="crossfadeSlider" min="0" max="10" value="3" step="0.5">
+                </div>
+                <div class="crossfade-toggle">
+                    <label>
+                        <input type="checkbox" id="crossfadeEnabled"> Enable Crossfade
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recording Modal -->
+    <div class="modal" id="recordModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Audio Recorder</h3>
+                <button class="close-modal" data-modal="recordModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="record-controls">
+                    <button id="startRecordBtn" class="record-btn">
+                        <i class="fas fa-circle"></i> Start Recording
+                    </button>
+                    <button id="stopRecordBtn" class="record-btn" disabled>
+                        <i class="fas fa-stop"></i> Stop Recording
+                    </button>
+                </div>
+                <div class="record-status" id="recordStatus"></div>
+                <div class="recorded-files" id="recordedFiles"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Spectrum Analyzer -->
+    <div class="spectrum-panel" id="spectrumPanel">
+        <div class="spectrum-header">
+            <h3>Spectrum Analyzer</h3>
+            <button id="closeSpectrumBtn"><i class="fas fa-times"></i></button>
+        </div>
+        <canvas id="spectrumCanvas" width="400" height="200"></canvas>
+        <div class="spectrum-controls">
+            <label>Sensitivity: <input type="range" id="spectrumSensitivity" min="1" max="10" value="5"></label>
+        </div>
+    </div>
+    
+    <!-- Fullscreen Overlay -->
+    <div class="fullscreen-overlay" id="fullscreenOverlay">
+        <div class="fullscreen-content">
+            <div class="fullscreen-header">
+                <h1 id="fullscreenTitle">Music Player Pro</h1>
+                <button id="exitFullscreenBtn"><i class="fas fa-compress"></i></button>
+            </div>
+            <div class="fullscreen-player">
+                <div class="fullscreen-album-art">
+                    <div class="fullscreen-visualizer" id="fullscreenVisualizer"></div>
+                </div>
+                <div class="fullscreen-info">
+                    <h2 id="fullscreenSongTitle">No Song Selected</h2>
+                    <p id="fullscreenSongArtist">Unknown Artist</p>
+                </div>
+                <div class="fullscreen-progress">
+                    <span id="fullscreenCurrentTime">0:00</span>
+                    <div class="fullscreen-progress-bar" id="fullscreenProgressBar">
+                        <div class="fullscreen-progress-fill" id="fullscreenProgress"></div>
+                    </div>
+                    <span id="fullscreenDuration">0:00</span>
+                </div>
+                <div class="fullscreen-controls">
+                    <button id="fullscreenPrevBtn"><i class="fas fa-step-backward"></i></button>
+                    <button id="fullscreenPlayBtn"><i class="fas fa-play"></i></button>
+                    <button id="fullscreenNextBtn"><i class="fas fa-step-forward"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- AI DJ Modal -->
+    <div class="modal" id="aiDjModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-robot"></i> AI DJ Assistant</h3>
+                <button class="close-modal" data-modal="aiDjModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="ai-dj-controls">
+                    <div class="mood-selector">
+                        <label>Select Mood:</label>
+                        <select id="aiMoodSelect">
+                            <option value="energetic">Energetic</option>
+                            <option value="chill">Chill</option>
+                            <option value="focus">Focus</option>
+                            <option value="party">Party</option>
+                            <option value="romantic">Romantic</option>
+                            <option value="workout">Workout</option>
+                        </select>
+                    </div>
+                    <div class="ai-actions">
+                        <button id="aiCreatePlaylistBtn" class="ai-btn">
+                            <i class="fas fa-magic"></i> Create Smart Playlist
+                        </button>
+                        <button id="aiRecommendBtn" class="ai-btn">
+                            <i class="fas fa-lightbulb"></i> Get Recommendations
+                        </button>
+                        <button id="aiAutoMixBtn" class="ai-btn">
+                            <i class="fas fa-random"></i> Auto Mix
+                        </button>
+                    </div>
+                </div>
+                <div class="ai-status" id="aiStatus">AI DJ ready to assist</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Voice Control Modal -->
+    <div class="modal" id="voiceControlModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-microphone-alt"></i> Voice Control</h3>
+                <button class="close-modal" data-modal="voiceControlModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="voice-controls">
+                    <div class="voice-status" id="voiceStatus">
+                        <i class="fas fa-microphone-slash"></i>
+                        <span>Voice control inactive</span>
+                    </div>
+                    <button id="toggleVoiceBtn" class="voice-toggle-btn">
+                        <i class="fas fa-microphone"></i> Start Listening
+                    </button>
+                </div>
+                <div class="voice-commands">
+                    <h4>Available Commands:</h4>
+                    <ul>
+                        <li>"Play" / "Pause" - Control playback</li>
+                        <li>"Next" / "Previous" - Change songs</li>
+                        <li>"Volume up/down" - Adjust volume</li>
+                        <li>"Shuffle on/off" - Toggle shuffle</li>
+                        <li>"Play [song name]" - Play specific song</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Mood Detector Modal -->
+    <div class="modal" id="moodDetectorModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-smile"></i> Mood Detector</h3>
+                <button class="close-modal" data-modal="moodDetectorModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="mood-detector">
+                    <div class="mood-camera">
+                        <video id="moodVideo" width="300" height="200" autoplay></video>
+                        <canvas id="moodCanvas" width="300" height="200" style="display: none;"></canvas>
+                    </div>
+                    <div class="mood-controls">
+                        <button id="startMoodDetectionBtn" class="mood-btn">
+                            <i class="fas fa-camera"></i> Start Detection
+                        </button>
+                        <button id="stopMoodDetectionBtn" class="mood-btn" disabled>
+                            <i class="fas fa-stop"></i> Stop Detection
+                        </button>
+                    </div>
+                    <div class="mood-result" id="moodResult">
+                        <div class="detected-mood">
+                            <span class="mood-emoji">😊</span>
+                            <span class="mood-text">Happy</span>
+                            <span class="mood-confidence">85%</span>
+                        </div>
+                        <div class="mood-playlist">
+                            <button id="playMoodPlaylistBtn">Play Mood Playlist</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Social Share Modal -->
+    <div class="modal" id="socialShareModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-share-alt"></i> Share Music</h3>
+                <button class="close-modal" data-modal="socialShareModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="share-options">
+                    <div class="share-current">
+                        <h4>Share Current Song</h4>
+                        <div class="current-song-info">
+                            <span id="shareCurrentSong">No song selected</span>
+                        </div>
+                        <div class="share-buttons">
+                            <button class="share-btn twitter" data-platform="twitter">
+                                <i class="fab fa-twitter"></i> Twitter
+                            </button>
+                            <button class="share-btn facebook" data-platform="facebook">
+                                <i class="fab fa-facebook"></i> Facebook
+                            </button>
+                            <button class="share-btn whatsapp" data-platform="whatsapp">
+                                <i class="fab fa-whatsapp"></i> WhatsApp
+                            </button>
+                        </div>
+                    </div>
+                    <div class="share-playlist">
+                        <h4>Share Playlist</h4>
+                        <button id="generatePlaylistLinkBtn" class="share-btn">
+                            <i class="fas fa-link"></i> Generate Link
+                        </button>
+                        <input type="text" id="playlistShareLink" placeholder="Playlist link will appear here" readonly>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statistics Modal -->
+    <div class="modal" id="statsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-chart-line"></i> Listening Statistics</h3>
+                <button class="close-modal" data-modal="statsModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="stats-container">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-play"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="totalPlaysCount">0</span>
+                            <span class="stat-label">Total Plays</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="totalListeningTime">0h 0m</span>
+                            <span class="stat-label">Listening Time</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-heart"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="favoriteGenre">Unknown</span>
+                            <span class="stat-label">Favorite Genre</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fas fa-trophy"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-number" id="mostPlayedSong">None</span>
+                            <span class="stat-label">Most Played</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="stats-chart">
+                    <canvas id="listeningChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Mini Player -->
+    <div class="mini-player" id="miniPlayer">
+        <div class="mini-player-content">
+            <div class="mini-album-art">
+                <i class="fas fa-music"></i>
+            </div>
+            <div class="mini-info">
+                <div class="mini-title" id="miniSongTitle">No Song</div>
+                <div class="mini-artist" id="miniSongArtist">Unknown</div>
+            </div>
+            <div class="mini-controls">
+                <button id="miniPrevBtn"><i class="fas fa-step-backward"></i></button>
+                <button id="miniPlayBtn"><i class="fas fa-play"></i></button>
+                <button id="miniNextBtn"><i class="fas fa-step-forward"></i></button>
+                <button id="closeMiniPlayerBtn"><i class="fas fa-times"></i></button>
+            </div>
+        </div>
+        <div class="mini-progress">
+            <div class="mini-progress-fill" id="miniProgress"></div>
+        </div>
+    </div>
+    
+    <!-- Notification System -->
+    <div class="notification-container" id="notificationContainer"></div>
+    
+    <!-- PWA Install Prompt -->
+    <div class="pwa-install-prompt" id="pwaInstallPrompt">
+        <div class="pwa-content">
+            <i class="fas fa-download"></i>
+            <span>Install Music Player Pro for better experience</span>
+            <button id="installPwaBtn">Install</button>
+            <button id="dismissPwaBtn">×</button>
+        </div>
+    </div>
+    
+    <audio id="audioPlayer"></audio>
+    
+    <!-- Scripts -->
+    <script src="database.js"></script>
+    <script src="sample-music.js"></script>
+    <script src="script.js"></script>
+    
+    <!-- PWA Service Worker Registration -->
+    <script>
+        // Register service worker for PWA functionality
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch(registrationError => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+        
+        // Handle app updates
+        let refreshing;
+        navigator.serviceWorker?.addEventListener('controllerchange', () => {
+            if (refreshing) return;
+            window.location.reload();
+            refreshing = true;
+        });
+    </script>
+</body>
+</html>
