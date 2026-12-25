@@ -35,9 +35,16 @@ interface LibraryState {
   deleteTrack: (trackId: string) => Promise<void>;
   toggleLike: (trackId: string) => Promise<void>;
   createPlaylist: (name: string, description?: string) => Promise<Playlist>;
+  updatePlaylist: (playlistId: string, patch: { name?: string; description?: string }) => Promise<void>;
+  importPlaylistJson: (rawJson: string) => Promise<Playlist | null>;
+  moveTrackInPlaylist: (playlistId: string, trackId: string, direction: "up" | "down") => Promise<void>;
   deletePlaylist: (playlistId: string) => Promise<void>;
   addTrackToPlaylist: (playlistId: string, trackId: string) => Promise<void>;
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => Promise<void>;
+  updateTrackMetadata: (
+    trackId: string,
+    patch: { title?: string; artist?: string; album?: string; genre?: string }
+  ) => Promise<void>;
   updateTrackLyrics: (trackId: string, lyrics: string) => Promise<void>;
   recordPlay: (trackId: string, durationListened?: number) => Promise<void>;
 }
@@ -259,6 +266,86 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     return playlist;
   },
 
+  updatePlaylist: async (playlistId, patch) => {
+    const pl = get().playlists.find((p) => p.id === playlistId);
+    if (!pl) return;
+    const updated: Playlist = {
+      ...pl,
+      name: patch.name?.trim() || pl.name,
+      description: patch.description !== undefined ? patch.description.trim() : pl.description,
+      updatedAt: Date.now(),
+    };
+    await musicDB.savePlaylist(updated);
+    const uid = useAuthStore.getState().user?.uid;
+    if (uid) {
+      await syncPlaylistToCloud(uid, updated).catch(() => undefined);
+    }
+    set((state) => ({
+      playlists: state.playlists.map((p) => (p.id === playlistId ? updated : p)),
+    }));
+  },
+
+  importPlaylistJson: async (rawJson) => {
+    try {
+      const parsed = JSON.parse(rawJson) as {
+        playlist?: Partial<Playlist>;
+        tracks?: Track[];
+      };
+      if (!parsed.playlist?.name) return null;
+
+      const importedTracks = Array.isArray(parsed.tracks) ? parsed.tracks : [];
+      if (importedTracks.length > 0) {
+        get().registerExternalTracks(importedTracks);
+      }
+
+      const now = Date.now();
+      const newPl: Playlist = {
+        id: generateId("pl"),
+        name: `${parsed.playlist.name} (Imported)`,
+        description: parsed.playlist.description || "Playlist đã nhập từ JSON",
+        coverUrl: parsed.playlist.coverUrl || DEFAULT_COVERS[0],
+        trackIds:
+          parsed.playlist.trackIds && parsed.playlist.trackIds.length > 0
+            ? parsed.playlist.trackIds
+            : importedTracks.map((t) => t.id),
+        createdAt: now,
+        updatedAt: now,
+      };
+      await musicDB.savePlaylist(newPl);
+      const uid = useAuthStore.getState().user?.uid;
+      if (uid) {
+        await syncPlaylistToCloud(uid, newPl).catch(() => undefined);
+      }
+      set((state) => ({ playlists: [...state.playlists, newPl] }));
+      return newPl;
+    } catch {
+      return null;
+    }
+  },
+
+  moveTrackInPlaylist: async (playlistId, trackId, direction) => {
+    const pl = get().playlists.find((p) => p.id === playlistId);
+    if (!pl) return;
+    const idx = pl.trackIds.indexOf(trackId);
+    if (idx === -1) return;
+    const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= pl.trackIds.length) return;
+
+    const nextIds = [...pl.trackIds];
+    const [moved] = nextIds.splice(idx, 1);
+    nextIds.splice(targetIdx, 0, moved);
+
+    const updated: Playlist = { ...pl, trackIds: nextIds, updatedAt: Date.now() };
+    await musicDB.savePlaylist(updated);
+    const uid = useAuthStore.getState().user?.uid;
+    if (uid) {
+      await syncPlaylistToCloud(uid, updated).catch(() => undefined);
+    }
+    set((state) => ({
+      playlists: state.playlists.map((p) => (p.id === playlistId ? updated : p)),
+    }));
+  },
+
   deletePlaylist: async (playlistId) => {
     await musicDB.deletePlaylist(playlistId);
     const uid = useAuthStore.getState().user?.uid;
@@ -307,6 +394,26 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     }
     set((state) => ({
       playlists: state.playlists.map((p) => (p.id === playlistId ? updated : p)),
+    }));
+  },
+
+  updateTrackMetadata: async (trackId, patch) => {
+    const track = get().tracks.find((t) => t.id === trackId);
+    if (!track) return;
+    const updated: Track = {
+      ...track,
+      title: patch.title?.trim() || track.title,
+      artist: patch.artist?.trim() || track.artist,
+      album: patch.album?.trim() || track.album,
+      genre: patch.genre?.trim() || track.genre,
+    };
+    await musicDB.saveTrack(updated);
+    const uid = useAuthStore.getState().user?.uid;
+    if (uid) {
+      await syncTrackToCloud(uid, updated).catch(() => undefined);
+    }
+    set((state) => ({
+      tracks: state.tracks.map((t) => (t.id === trackId ? updated : t)),
     }));
   },
 

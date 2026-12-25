@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, ListPlus, Pause, Play, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Heart, ListPlus, Pause, Play, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { cn, formatTime } from "@/lib/utils";
 import { useLibraryStore } from "@/store/useLibraryStore";
@@ -12,6 +12,8 @@ interface TrackRowProps {
   index: number;
   contextTracks: Track[];
   onRemoveFromPlaylist?: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }
 
 export function TrackRow({
@@ -19,6 +21,8 @@ export function TrackRow({
   index,
   contextTracks,
   onRemoveFromPlaylist,
+  onMoveUp,
+  onMoveDown,
 }: TrackRowProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -117,6 +121,26 @@ export function TrackRow({
 
       {/* Actions */}
       <div className="flex items-center justify-end gap-1">
+        {onMoveUp && (
+          <button
+            type="button"
+            onClick={onMoveUp}
+            title="Di chuyển lên"
+            className="p-1 rounded-full text-zinc-400 opacity-0 group-hover:opacity-100 hover:text-white transition-colors"
+          >
+            <ArrowUp className="w-3.5 h-3.5" />
+          </button>
+        )}
+        {onMoveDown && (
+          <button
+            type="button"
+            onClick={onMoveDown}
+            title="Di chuyển xuống"
+            className="p-1 rounded-full text-zinc-400 opacity-0 group-hover:opacity-100 hover:text-white transition-colors"
+          >
+            <ArrowDown className="w-3.5 h-3.5" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void toggleLike(track.id)}

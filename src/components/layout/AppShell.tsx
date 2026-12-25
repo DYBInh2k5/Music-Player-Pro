@@ -1,12 +1,13 @@
 "use client";
 
-import { AlertCircle, BarChart3, Cloud, Home, Library, LogOut, Search, Upload, X } from "lucide-react";
+import { AlertCircle, BarChart3, Home, Library, LogIn, LogOut, Mic, Search, Upload, User, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { FullscreenPlayer } from "@/components/player/FullscreenPlayer";
 import { PlayerBar } from "@/components/player/PlayerBar";
 import { RightPanel } from "@/components/layout/RightPanel";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { RecorderModal } from "@/components/studio/RecorderModal";
 import { MainViews } from "@/components/views/MainViews";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -15,6 +16,7 @@ import { usePlayerStore } from "@/store/usePlayerStore";
 
 export function AppShell() {
   const [isDragging, setIsDragging] = useState(false);
+  const [recorderOpen, setRecorderOpen] = useState(false);
 
   const hydrate = useLibraryStore((s) => s.hydrate);
   const syncFromCloud = useLibraryStore((s) => s.syncFromCloud);
@@ -113,7 +115,7 @@ export function AppShell() {
 
       {/* Main Workspace */}
       <div className="flex-1 flex min-h-0">
-        <Sidebar />
+        <Sidebar onOpenRecorder={() => setRecorderOpen(true)} />
 
         <main className="flex-1 flex flex-col min-w-0 bg-gradient-to-b from-zinc-900/50 to-zinc-950">
           {/* Top Bar */}
@@ -136,10 +138,19 @@ export function AppShell() {
 
             {/* Cloud Auth + Mobile nav */}
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setRecorderOpen(true)}
+                title="Phòng thu ghi âm"
+                className="md:hidden p-2 rounded-full bg-zinc-900 border border-zinc-800 text-rose-400"
+              >
+                <Mic className="w-4 h-4" />
+              </button>
+
               {user ? (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-xs">
-                  <Cloud className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="hidden sm:inline text-emerald-200 max-w-36 truncate">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs">
+                  <User className="w-3.5 h-3.5 text-emerald-400" />
+                  <span className="hidden sm:inline text-emerald-200 max-w-36 truncate font-medium">
                     {user.displayName || user.email}
                   </span>
                   <button
@@ -155,10 +166,10 @@ export function AppShell() {
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-bold transition-colors shadow-sm"
                 >
-                  <Cloud className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Cloud Sync</span>
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Đăng nhập</span>
                 </button>
               )}
 
@@ -212,6 +223,7 @@ export function AppShell() {
       <PlayerBar />
       <FullscreenPlayer />
       <AuthModal />
+      <RecorderModal open={recorderOpen} onClose={() => setRecorderOpen(false)} />
     </div>
   );
 }

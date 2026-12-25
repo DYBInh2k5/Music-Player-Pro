@@ -6,17 +6,26 @@ import {
   Heart,
   Home,
   Library,
+  LogIn,
+  LogOut,
+  Mic,
   Plus,
   Search,
   Trash2,
   Upload,
+  User,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/store/useAuthStore";
 import { useLibraryStore } from "@/store/useLibraryStore";
 import { usePlayerStore } from "@/store/usePlayerStore";
 
-export function Sidebar() {
+interface SidebarProps {
+  onOpenRecorder?: () => void;
+}
+
+export function Sidebar({ onOpenRecorder }: SidebarProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
@@ -30,6 +39,9 @@ export function Sidebar() {
   const deletePlaylist = useLibraryStore((s) => s.deletePlaylist);
   const addLocalFiles = useLibraryStore((s) => s.addLocalFiles);
   const playTrack = usePlayerStore((s) => s.playTrack);
+  const user = useAuthStore((s) => s.user);
+  const setAuthModalOpen = useAuthStore((s) => s.setModalOpen);
+  const logout = useAuthStore((s) => s.logout);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,8 +105,8 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Upload CTA */}
-      <div className="px-1">
+      {/* Upload & Studio CTA */}
+      <div className="px-1 space-y-2">
         <input
           ref={fileInputRef}
           type="file"
@@ -111,6 +123,16 @@ export function Sidebar() {
           <Upload className="w-4 h-4" />
           Tải nhạc từ máy
         </button>
+        {onOpenRecorder && (
+          <button
+            type="button"
+            onClick={onOpenRecorder}
+            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 font-medium text-xs transition-colors"
+          >
+            <Mic className="w-3.5 h-3.5 text-rose-400" />
+            Phòng thu (Ghi âm)
+          </button>
+        )}
       </div>
 
       {/* Playlists section */}
@@ -201,6 +223,42 @@ export function Sidebar() {
             );
           })}
         </div>
+      </div>
+
+      {/* Account Card */}
+      <div className="pt-1">
+        {user ? (
+          <div className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-zinc-900/70 border border-zinc-800">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <User className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-white truncate">
+                  {user.displayName || "Thành viên"}
+                </p>
+                <p className="text-[10px] text-zinc-400 truncate">{user.email}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              title="Đăng xuất"
+              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAuthModalOpen(true)}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs transition-colors"
+          >
+            <LogIn className="w-4 h-4" />
+            Đăng nhập / Đăng ký
+          </button>
+        )}
       </div>
     </aside>
   );

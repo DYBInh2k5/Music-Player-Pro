@@ -41,9 +41,11 @@ export function AuthModal() {
               <Cloud className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white">Firebase Cloud Sync</h2>
+              <h2 className="text-base font-bold text-white">
+                {mode === "signin" ? "Đăng nhập tài khoản" : "Đăng ký tài khoản mới"}
+              </h2>
               <p className="text-xs text-zinc-400">
-                Đồng bộ nhạc, playlist & yêu thích đa thiết bị
+                Đồng bộ thư viện, playlist & yêu thích lên Cloud
               </p>
             </div>
           </div>
