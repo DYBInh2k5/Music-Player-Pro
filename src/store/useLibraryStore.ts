@@ -28,6 +28,7 @@ interface LibraryState {
 
   hydrate: () => Promise<void>;
   syncFromCloud: (uid: string) => Promise<void>;
+  registerExternalTracks: (tracks: Track[]) => void;
   setActiveView: (view: AppView, playlistId?: string | null) => void;
   setSearchQuery: (q: string) => void;
   addLocalFiles: (files: FileList | File[]) => Promise<Track[]>;
@@ -146,6 +147,14 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
 
   setActiveView: (view, playlistId = null) =>
     set({ activeView: view, selectedPlaylistId: playlistId }),
+
+  registerExternalTracks: (incoming) =>
+    set((state) => {
+      const existingIds = new Set(state.tracks.map((t) => t.id));
+      const newOnes = incoming.filter((t) => !existingIds.has(t.id));
+      if (newOnes.length === 0) return state;
+      return { tracks: [...state.tracks, ...newOnes] };
+    }),
 
   setSearchQuery: (q) => set({ searchQuery: q }),
 

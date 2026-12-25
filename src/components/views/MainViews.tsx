@@ -3,21 +3,26 @@
 import {
   Clock,
   Download,
+  Flame,
+  Globe,
   Headphones,
   Heart,
   ListMusic,
+  Loader2,
   Play,
+  RefreshCw,
   Search,
   Shuffle,
   TrendingUp,
   Upload,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TrackRow } from "@/components/tracks/TrackRow";
 import { AudioVisualizer } from "@/components/visualizer/AudioVisualizer";
 import { cn, formatTotalDuration } from "@/lib/utils";
 import { useLibraryStore } from "@/store/useLibraryStore";
 import { usePlayerStore } from "@/store/usePlayerStore";
+import type { Track } from "@/types/music";
 
 export function MainViews() {
   const activeView = useLibraryStore((s) => s.activeView);
@@ -33,10 +38,44 @@ function HomeView() {
   const tracks = useLibraryStore((s) => s.tracks);
   const playlists = useLibraryStore((s) => s.playlists);
   const setActiveView = useLibraryStore((s) => s.setActiveView);
+  const registerExternalTracks = useLibraryStore((s) => s.registerExternalTracks);
   const playTrack = usePlayerStore((s) => s.playTrack);
   const currentTrackId = usePlayerStore((s) => s.currentTrackId);
 
-  const featured = tracks.find((t) => t.id === currentTrackId) ?? tracks[0];
+  const [audiusTrending, setAudiusTrending] = useState<Track[]>([]);
+  const [marketCharts, setMarketCharts] = useState<Track[]>([]);
+  const [loadingDiscover, setLoadingDiscover] = useState(true);
+
+  const loadDiscover = async () => {
+    setLoadingDiscover(true);
+    try {
+      const res = await fetch("/api/discover?mode=trending");
+      if (res.ok) {
+        const data = (await res.json()) as { audius?: Track[]; market?: Track[] };
+        const a = data.audius ?? [];
+        const m = data.market ?? [];
+        setAudiusTrending(a);
+        setMarketCharts(m);
+        registerExternalTracks([...a, ...m]);
+      }
+    } catch {
+      // Keep local catalog if offline
+    } finally {
+      setLoadingDiscover(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadDiscover();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const localOrSampleTracks = useMemo(
+    () => tracks.filter((t) => t.source !== "audius" && t.source !== "itunes"),
+    [tracks]
+  );
+
+  const featured = tracks.find((t) => t.id === currentTrackId) ?? localOrSampleTracks[0] ?? tracks[0];
 
   return (
     <div className="space-y-8 pb-8">
@@ -131,18 +170,76 @@ function HomeView() {
         </div>
       </section>
 
+      {/* Audius Trending (Full Streams) */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Flame className="w-5 h-5 text-emerald-400" />
+            <h3 className="text-lg font-bold text-white">Trending Toàn Cầu (Phát Full)</h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadDiscover()}
+            disabled={loadingDiscover}
+            className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white disabled:opacity-50"
+          >
+            <RefreshCw className={cn("w-3.5 h-3.5", loadingDiscover && "animate-spin")} />
+            Cập nhật
+          </button>
+        </div>
+        {loadingDiscover && audiusTrending.length === 0 ? (
+          <div className="flex items-center gap-2 text-xs text-zinc-400 py-6">
+            <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
+            Đang tải bảng xếp hạng mới nhất...
+          </div>
+        ) : audiusTrending.length > 0 ? (
+          <div className="rounded-2xl bg-zinc-900/30 border border-zinc-900 p-2">
+            {audiusTrending.slice(0, 6).map((track, idx) => (
+              <TrackRow
+                key={track.id}
+                track={track}
+                index={idx}
+                contextTracks={audiusTrending}
+              />
+            ))}
+          </div>
+        ) : null}
+      </section>
+
+      {/* Market Charts (iTunes Preview 30s) */}
+      {marketCharts.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Globe className="w-5 h-5 text-amber-400" />
+            <h3 className="text-lg font-bold text-white">Thị trường V-Pop & US-UK (Nghe thử 30s)</h3>
+          </div>
+          <div className="rounded-2xl bg-zinc-900/30 border border-zinc-900 p-2">
+            {marketCharts.slice(0, 6).map((track, idx) => (
+              <TrackRow
+                key={track.id}
+                track={track}
+                index={idx}
+                contextTracks={marketCharts}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Catalog Tracks */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-bold text-white">Tất cả bài hát ({tracks.length})</h3>
+          <h3 className="text-lg font-bold text-white">
+            Thư viện & Nhạc mẫu ({localOrSampleTracks.length})
+          </h3>
         </div>
         <div className="rounded-2xl bg-zinc-900/30 border border-zinc-900 p-2">
-          {tracks.map((track, idx) => (
+          {localOrSampleTracks.map((track, idx) => (
             <TrackRow
               key={track.id}
               track={track}
               index={idx}
-              contextTracks={tracks}
+              contextTracks={localOrSampleTracks}
             />
           ))}
         </div>
@@ -155,16 +252,48 @@ function SearchView() {
   const tracks = useLibraryStore((s) => s.tracks);
   const searchQuery = useLibraryStore((s) => s.searchQuery);
   const setSearchQuery = useLibraryStore((s) => s.setSearchQuery);
+  const registerExternalTracks = useLibraryStore((s) => s.registerExternalTracks);
   const [selectedGenre, setSelectedGenre] = useState<string>("all");
+  const [marketResults, setMarketResults] = useState<Track[]>([]);
+  const [searchingMarket, setSearchingMarket] = useState(false);
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setMarketResults([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setSearchingMarket(true);
+      try {
+        const res = await fetch(`/api/discover?mode=search&q=${encodeURIComponent(q)}`);
+        if (res.ok) {
+          const data = (await res.json()) as { tracks?: Track[] };
+          const list = data.tracks ?? [];
+          setMarketResults(list);
+          registerExternalTracks(list);
+        }
+      } catch {
+        // Ignore network errors
+      } finally {
+        setSearchingMarket(false);
+      }
+    }, 400);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
 
   const genres = useMemo(() => {
     const set = new Set(tracks.map((t) => t.genre));
     return ["all", ...Array.from(set)];
   }, [tracks]);
 
-  const filtered = useMemo(() => {
+  const filteredLocal = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return tracks.filter((t) => {
+      if (t.source === "audius" || t.source === "itunes") return false;
       const matchGenre = selectedGenre === "all" || t.genre === selectedGenre;
       const matchQ =
         !q ||
@@ -184,45 +313,73 @@ function SearchView() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Tìm kiếm bài hát, nghệ sĩ, album, thể loại..."
+          placeholder="Tìm mọi bài hát thị trường (Sơn Tùng, Taylor Swift, Lofi...)..."
           autoFocus
           className="w-full pl-10 pr-4 py-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500"
         />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {genres.map((g) => (
-          <button
-            key={g}
-            type="button"
-            onClick={() => setSelectedGenre(g)}
-            className={cn(
-              "px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors",
-              selectedGenre === g
-                ? "bg-emerald-500 text-zinc-950"
-                : "bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
+      {searchQuery.trim().length >= 2 && (
+        <section className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Globe className="w-4 h-4 text-emerald-400" />
+            <h3 className="text-sm font-bold text-white">Kết quả từ thị trường & Audius</h3>
+            {searchingMarket && <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />}
+          </div>
+          <div className="rounded-2xl bg-zinc-900/30 border border-zinc-900 p-2">
+            {marketResults.length === 0 && !searchingMarket ? (
+              <p className="text-xs text-zinc-400 text-center py-8">
+                Không tìm thấy kết quả trực tuyến cho &ldquo;{searchQuery}&rdquo;.
+              </p>
+            ) : (
+              marketResults.map((track, idx) => (
+                <TrackRow
+                  key={track.id}
+                  track={track}
+                  index={idx}
+                  contextTracks={marketResults}
+                />
+              ))
             )}
-          >
-            {g === "all" ? "Tất cả thể loại" : g}
-          </button>
-        ))}
-      </div>
+          </div>
+        </section>
+      )}
 
-      <div className="rounded-2xl bg-zinc-900/30 border border-zinc-900 p-2">
-        {filtered.length === 0 ? (
-          <p className="text-sm text-zinc-400 text-center py-12">
-            Không tìm thấy bài hát phù hợp.
-          </p>
-        ) : (
-          filtered.map((track, idx) => (
-            <TrackRow
-              key={track.id}
-              track={track}
-              index={idx}
-              contextTracks={filtered}
-            />
-          ))
-        )}
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2">
+          {genres.map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => setSelectedGenre(g)}
+              className={cn(
+                "px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors",
+                selectedGenre === g
+                  ? "bg-emerald-500 text-zinc-950"
+                  : "bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
+              )}
+            >
+              {g === "all" ? "Thư viện cá nhân" : g}
+            </button>
+          ))}
+        </div>
+
+        <div className="rounded-2xl bg-zinc-900/30 border border-zinc-900 p-2">
+          {filteredLocal.length === 0 ? (
+            <p className="text-sm text-zinc-400 text-center py-8">
+              Không có bài hát phù hợp trong thư viện cá nhân.
+            </p>
+          ) : (
+            filteredLocal.map((track, idx) => (
+              <TrackRow
+                key={track.id}
+                track={track}
+                index={idx}
+                contextTracks={filteredLocal}
+              />
+            ))
+          )}
+        </div>
       </div>
     </div>
   );

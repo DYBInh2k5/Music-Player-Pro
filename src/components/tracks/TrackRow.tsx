@@ -33,11 +33,13 @@ export function TrackRow({
   const playlists = useLibraryStore((s) => s.playlists);
   const addTrackToPlaylist = useLibraryStore((s) => s.addTrackToPlaylist);
   const deleteTrack = useLibraryStore((s) => s.deleteTrack);
+  const registerExternalTracks = useLibraryStore((s) => s.registerExternalTracks);
 
   const isCurrent = currentTrackId === track.id;
   const isLiked = likedTrackIds.includes(track.id);
 
   const handlePlayClick = () => {
+    registerExternalTracks(contextTracks.length > 0 ? contextTracks : [track]);
     if (isCurrent) {
       void togglePlay();
     } else {
@@ -91,6 +93,16 @@ export function TrackRow({
         <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 shrink-0">
           {track.genre}
         </span>
+        {track.source === "itunes" && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 shrink-0">
+            30s
+          </span>
+        )}
+        {track.source === "audius" && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 shrink-0">
+            FULL
+          </span>
+        )}
       </div>
 
       {/* Duration */}

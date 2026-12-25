@@ -22,6 +22,8 @@ export interface Track {
   coverUrl: string;
   isLocal?: boolean;
   isSample?: boolean;
+  isPreview?: boolean;
+  source?: "local" | "sample" | "audius" | "itunes";
   storagePath?: string;
   lyrics?: string; // raw LRC or plain text
   createdAt: number;

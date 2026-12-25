@@ -122,7 +122,17 @@ class AudioEngine {
 
   async loadAndPlay(track: Track): Promise<void> {
     const audio = this.ensureAudio();
-    this.ensureGraph();
+    const isCorsFriendly =
+      track.url.startsWith("/") ||
+      track.url.startsWith("blob:") ||
+      track.source === "audius";
+
+    if (isCorsFriendly) {
+      audio.crossOrigin = "anonymous";
+      this.ensureGraph();
+    } else {
+      audio.removeAttribute("crossorigin");
+    }
 
     if (this.ctx && this.ctx.state === "suspended") {
       await this.ctx.resume().catch(() => undefined);
