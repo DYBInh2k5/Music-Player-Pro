@@ -93,14 +93,19 @@ export function TrackRow({
         <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 shrink-0">
           {track.genre}
         </span>
+        {track.source === "youtube" && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 shrink-0">
+            FULL
+          </span>
+        )}
         {track.source === "itunes" && (
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 shrink-0">
             30s
           </span>
         )}
         {track.source === "audius" && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 shrink-0">
-            FULL
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 shrink-0">
+            FULL • EQ
           </span>
         )}
       </div>

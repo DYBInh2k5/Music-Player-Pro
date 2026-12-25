@@ -23,7 +23,8 @@ export interface Track {
   isLocal?: boolean;
   isSample?: boolean;
   isPreview?: boolean;
-  source?: "local" | "sample" | "audius" | "itunes";
+  source?: "local" | "sample" | "audius" | "itunes" | "youtube";
+  youtubeId?: string;
   storagePath?: string;
   lyrics?: string; // raw LRC or plain text
   createdAt: number;

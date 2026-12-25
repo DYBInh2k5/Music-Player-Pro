@@ -206,15 +206,15 @@ function HomeView() {
         ) : null}
       </section>
 
-      {/* Market Charts (iTunes Preview 30s) */}
+      {/* Market Charts (Full Tracks via YouTube) */}
       {marketCharts.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center gap-2">
-            <Globe className="w-5 h-5 text-amber-400" />
-            <h3 className="text-lg font-bold text-white">Thị trường V-Pop & US-UK (Nghe thử 30s)</h3>
+            <Globe className="w-5 h-5 text-emerald-400" />
+            <h3 className="text-lg font-bold text-white">BXH Thị Trường V-Pop & Global (Phát Full)</h3>
           </div>
           <div className="rounded-2xl bg-zinc-900/30 border border-zinc-900 p-2">
-            {marketCharts.slice(0, 6).map((track, idx) => (
+            {marketCharts.slice(0, 8).map((track, idx) => (
               <TrackRow
                 key={track.id}
                 track={track}
@@ -293,7 +293,7 @@ function SearchView() {
   const filteredLocal = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return tracks.filter((t) => {
-      if (t.source === "audius" || t.source === "itunes") return false;
+      if (t.source === "audius" || t.source === "itunes" || t.source === "youtube") return false;
       const matchGenre = selectedGenre === "all" || t.genre === selectedGenre;
       const matchQ =
         !q ||

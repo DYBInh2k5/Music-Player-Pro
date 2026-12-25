@@ -1,4 +1,5 @@
 import { EQ_FREQUENCIES } from "./eq-presets";
+import { youtubeBridge } from "./youtube-bridge";
 import type { Track } from "@/types/music";
 
 type EngineListener = {
@@ -23,6 +24,7 @@ class AudioEngine {
   private isMuted = false;
   private playbackRate = 1;
   private graphConnected = false;
+  private activeMode: "audio" | "youtube" = "audio";
 
   private ensureAudio(): HTMLAudioElement {
     if (this.audio) return this.audio;
@@ -118,9 +120,35 @@ class AudioEngine {
 
   setListeners(listeners: EngineListener): void {
     this.listeners = listeners;
+    youtubeBridge.setCallbacks({
+      onTimeUpdate: (t, d) => {
+        if (this.activeMode === "youtube") this.listeners.onTimeUpdate?.(t, d);
+      },
+      onPlayStateChange: (playing) => {
+        if (this.activeMode === "youtube") this.listeners.onPlayStateChange?.(playing);
+      },
+      onEnded: () => {
+        if (this.activeMode === "youtube") this.listeners.onEnded?.();
+      },
+      onError: (msg) => {
+        if (this.activeMode === "youtube") this.listeners.onError?.(msg);
+      },
+    });
   }
 
   async loadAndPlay(track: Track): Promise<void> {
+    this.updateMediaSession(track);
+
+    if (track.source === "youtube" || track.youtubeId) {
+      this.activeMode = "youtube";
+      this.audio?.pause();
+      const vid = track.youtubeId || track.id.replace(/^yt_/, "");
+      await youtubeBridge.loadAndPlay(vid, this.volume, this.isMuted, this.playbackRate);
+      return;
+    }
+
+    this.activeMode = "audio";
+    youtubeBridge.pause();
     const audio = this.ensureAudio();
     const isCorsFriendly =
       track.url.startsWith("/") ||
@@ -145,12 +173,15 @@ class AudioEngine {
 
     audio.playbackRate = this.playbackRate;
     this.applyVolume();
-    this.updateMediaSession(track);
 
     await audio.play();
   }
 
   async play(): Promise<void> {
+    if (this.activeMode === "youtube") {
+      youtubeBridge.play();
+      return;
+    }
     const audio = this.ensureAudio();
     this.ensureGraph();
     if (this.ctx && this.ctx.state === "suspended") {
@@ -160,10 +191,18 @@ class AudioEngine {
   }
 
   pause(): void {
+    if (this.activeMode === "youtube") {
+      youtubeBridge.pause();
+      return;
+    }
     this.audio?.pause();
   }
 
   seek(time: number): void {
+    if (this.activeMode === "youtube") {
+      youtubeBridge.seek(time);
+      return;
+    }
     if (!this.audio) return;
     const duration = this.audio.duration || 0;
     this.audio.currentTime = Math.max(0, Math.min(time, duration));
@@ -173,6 +212,7 @@ class AudioEngine {
     this.volume = Math.max(0, Math.min(1, volume));
     this.isMuted = isMuted;
     this.applyVolume();
+    youtubeBridge.setVolume(this.volume, this.isMuted);
   }
 
   private applyVolume(): void {
@@ -189,6 +229,7 @@ class AudioEngine {
     if (this.audio) {
       this.audio.playbackRate = rate;
     }
+    youtubeBridge.setPlaybackRate(rate);
   }
 
   setEqualizer(enabled: boolean, gains: number[]): void {
